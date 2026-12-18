@@ -1,0 +1,869 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080b20">
+<title>Neon Survivor - Arcade Game</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 16px 10px 25px;
+  background: #080b20;
+  color: #fff;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+
+h1 {
+  color: #43edff;
+  font-size: clamp(27px, 6vw, 42px);
+  letter-spacing: 3px;
+  margin: 8px 0;
+  text-shadow: 0 0 18px #00d9ff;
+}
+
+.subtitle {
+  color: #a5b5d8;
+  font-size: 12px;
+  letter-spacing: 4px;
+  margin-bottom: 18px;
+}
+
+.game-wrapper {
+  width: min(100%, 460px);
+  margin: auto;
+}
+
+.hud {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.hud-box {
+  flex: 1;
+  padding: 11px 5px;
+  background: #141c38;
+  border: 1px solid #263a64;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.hud-box strong {
+  display: block;
+  margin-top: 4px;
+  color: #43edff;
+  font-size: 19px;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 420 / 700;
+  background: #090e24;
+  border: 2px solid #28dfff;
+  border-radius: 12px;
+  box-shadow: 0 0 25px #00bfff30;
+  touch-action: none;
+}
+
+.menu {
+  margin-top: 12px;
+  padding: 17px;
+  background: #121a35;
+  border: 1px solid #293d67;
+  border-radius: 12px;
+}
+
+.menu h2 {
+  color: #45eaff;
+  margin: 3px 0 12px;
+}
+
+.menu p {
+  color: #c0cce7;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+button {
+  border: 0;
+  border-radius: 9px;
+  padding: 13px 19px;
+  margin: 5px;
+  font-weight: bold;
+  font-size: 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.primary {
+  color: #071024;
+  background: linear-gradient(90deg,#35dfff,#8b72ff);
+  min-width: 145px;
+}
+
+.secondary {
+  color: white;
+  background: #29385e;
+}
+
+button:active {
+  transform: scale(.96);
+}
+
+.controls {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.controls button {
+  width: 45%;
+  max-width: 170px;
+  background: #19274b;
+  border: 1px solid #36dfff;
+  color: white;
+  font-size: 17px;
+  padding: 16px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.controls button.active {
+  background: #087a9c;
+}
+
+.hint {
+  color: #93a4c7;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.hidden { display: none !important; }
+
+@media (min-width: 700px) {
+  .controls { max-width: 460px; margin: 12px auto; }
+}
+</style>
+</head>
+
+<body>
+
+<h1>NEON SURVIVOR</h1>
+<div class="subtitle">DODGE • COLLECT • SURVIVE</div>
+
+<div class="game-wrapper">
+
+  <div class="hud">
+    <div class="hud-box">
+      SCORE
+      <strong id="score">0</strong>
+    </div>
+    <div class="hud-box">
+      LIVES
+      <strong id="lives">❤️❤️❤️</strong>
+    </div>
+    <div class="hud-box">
+      BEST
+      <strong id="best">0</strong>
+    </div>
+  </div>
+
+  <canvas id="game" width="420" height="700"
+          aria-label="Neon Survivor arcade game"></canvas>
+
+  <div id="menu" class="menu">
+    <h2>🚀 Ready to Survive?</h2>
+    <p>
+      Pilot your spaceship through a dangerous neon galaxy.
+      Dodge meteors, collect stars and beat your high score!
+    </p>
+    <button class="primary" id="startBtn">▶ PLAY NOW</button>
+    <button class="secondary" id="howBtn">HOW TO PLAY</button>
+  </div>
+
+  <div id="instructions" class="menu hidden">
+    <h2>HOW TO PLAY</h2>
+    <p>
+      ⬅️ Move left and right to control your spaceship.<br>
+      ☄️ Avoid incoming meteors.<br>
+      ⭐ Collect stars for bonus points.<br>
+      ❤️ You have three lives.<br>
+      🔥 Survive longer as the difficulty increases!
+    </p>
+    <p><b>Desktop:</b> Arrow keys or A / D<br>
+       <b>Mobile:</b> Use the on-screen buttons</p>
+    <button class="primary" id="backBtn">BACK</button>
+    <button class="primary" id="playBtn">PLAY NOW</button>
+  </div>
+
+  <div id="pauseMenu" class="menu hidden">
+    <h2>GAME PAUSED</h2>
+    <p>Take a breath. The galaxy is waiting!</p>
+    <button class="primary" id="resumeBtn">▶ RESUME</button>
+    <button class="secondary" id="restartBtn">RESTART</button>
+  </div>
+
+  <div id="overMenu" class="menu hidden">
+    <h2>GAME OVER!</h2>
+    <p>Your mission has ended.</p>
+    <p>Final Score: <strong id="finalScore">0</strong></p>
+    <p id="newRecord"></p>
+    <button class="primary" id="againBtn">↻ PLAY AGAIN</button>
+    <button class="secondary" id="homeBtn">MAIN MENU</button>
+  </div>
+
+  <div class="controls" id="controls">
+    <button id="leftBtn" aria-label="Move left">⬅ LEFT</button>
+    <button id="rightBtn" aria-label="Move right">RIGHT ➡</button>
+  </div>
+
+  <div style="margin-top:10px">
+    <button class="secondary" id="pauseBtn">Ⅱ PAUSE</button>
+    <button class="secondary" id="soundBtn">🔊 SOUND ON</button>
+  </div>
+
+  <p class="hint">
+    Desktop: Arrow Keys / A / D / P to pause<br>
+    Mobile: Hold the LEFT and RIGHT buttons
+  </p>
+
+</div>
+
+<script>
+"use strict";
+
+// ---------------- GAME SETUP ----------------
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const W = 420;
+const H = 700;
+
+const $ = id => document.getElementById(id);
+
+let state = "menu";
+let player;
+let meteors = [];
+let stars = [];
+let particles = [];
+let backgroundStars = [];
+
+let score = 0;
+let lives = 3;
+let frame = 0;
+let difficulty = 1;
+let newRecord = false;
+
+let keys = { left:false, right:false };
+let soundEnabled = true;
+let audioContext = null;
+let lastTime = 0;
+let animationId = null;
+
+let bestScore = 0;
+
+try {
+  bestScore = Number(localStorage.getItem("neonSurvivorBest")) || 0;
+} catch(e) {}
+
+$("best").textContent = bestScore;
+
+// ---------------- AUDIO ----------------
+
+function playSound(freq, duration = 0.12, type = "sine") {
+  if (!soundEnabled) return;
+
+  try {
+    const AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (!audioContext) audioContext = new AudioContextClass();
+
+    if (audioContext.state === "suspended") {
+      audioContext.resume();
+    }
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(freq, audioContext.currentTime);
+
+    gain.gain.setValueAtTime(0.08, audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(
+      0.001, audioContext.currentTime + duration
+    );
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + duration);
+  } catch(e) {}
+}
+
+$("soundBtn").onclick = () => {
+  soundEnabled = !soundEnabled;
+  $("soundBtn").textContent =
+    soundEnabled ? "🔊 SOUND ON" : "🔇 SOUND OFF";
+  if (soundEnabled) playSound(600);
+};
+
+// ---------------- BACKGROUND ----------------
+
+function createBackground() {
+  backgroundStars = [];
+
+  for (let i = 0; i < 85; i++) {
+    backgroundStars.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      size: Math.random() * 2 + 0.5,
+      speed: Math.random() * 1.5 + 0.4
+    });
+  }
+}
+
+function drawBackground() {
+  const gradient = ctx.createLinearGradient(0,0,0,H);
+  gradient.addColorStop(0,"#101c40");
+  gradient.addColorStop(1,"#08091b");
+
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0,0,W,H);
+
+  backgroundStars.forEach(s => {
+    if (state === "playing") {
+      s.y += s.speed * difficulty;
+      if (s.y > H) {
+        s.y = 0;
+        s.x = Math.random() * W;
+      }
+    }
+
+    ctx.fillStyle = "#b7eaff";
+    ctx.globalAlpha = 0.35 + Math.random() * 0.5;
+    ctx.fillRect(s.x,s.y,s.size,s.size);
+  });
+
+  ctx.globalAlpha = 1;
+}
+
+// ---------------- PLAYER ----------------
+
+function createPlayer() {
+  return {
+    x: W/2,
+    y: H-100,
+    width: 42,
+    height: 48,
+    speed: 6
+  };
+}
+
+function drawPlayer() {
+  const x = player.x;
+  const y = player.y;
+
+  ctx.save();
+  ctx.translate(x,y);
+
+  // Engine glow
+  ctx.shadowBlur = 22;
+  ctx.shadowColor = "#00ddff";
+
+  ctx.fillStyle = "#ffae42";
+  ctx.beginPath();
+  ctx.moveTo(-8,18);
+  ctx.lineTo(0,38 + Math.random()*7);
+  ctx.lineTo(8,18);
+  ctx.fill();
+
+  // Main ship
+  const gradient = ctx.createLinearGradient(0,-24,0,22);
+  gradient.addColorStop(0,"#ffffff");
+  gradient.addColorStop(0.5,"#37dcff");
+  gradient.addColorStop(1,"#4660ff");
+
+  ctx.fillStyle = gradient;
+  ctx.beginPath();
+  ctx.moveTo(0,-27);
+  ctx.lineTo(20,17);
+  ctx.lineTo(0,10);
+  ctx.lineTo(-20,17);
+  ctx.closePath();
+  ctx.fill();
+
+  // Wings
+  ctx.fillStyle = "#8d73ff";
+  ctx.beginPath();
+  ctx.moveTo(-12,7);
+  ctx.lineTo(-26,20);
+  ctx.lineTo(-9,17);
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(12,7);
+  ctx.lineTo(26,20);
+  ctx.lineTo(9,17);
+  ctx.fill();
+
+  // Cockpit
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.ellipse(0,-7,5,10,0,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+// ---------------- METEORS ----------------
+
+function createMeteor() {
+  const radius = 15 + Math.random()*12;
+
+  meteors.push({
+    x: radius + Math.random()*(W-radius*2),
+    y: -radius,
+    radius,
+    speed: 2.7 + Math.random()*1.5 + difficulty*0.55,
+    rotation: Math.random()*6,
+    rotationSpeed: (Math.random()-0.5)*0.07
+  });
+}
+
+function drawMeteors() {
+  meteors.forEach(m => {
+    ctx.save();
+    ctx.translate(m.x,m.y);
+    ctx.rotate(m.rotation);
+
+    ctx.shadowBlur = 14;
+    ctx.shadowColor = "#ff653e";
+
+    const gradient = ctx.createRadialGradient(
+      -6,-7,2,0,0,m.radius
+    );
+    gradient.addColorStop(0,"#ffc27b");
+    gradient.addColorStop(0.5,"#ef6549");
+    gradient.addColorStop(1,"#74334e");
+
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+
+    for (let i=0;i<9;i++) {
+      const angle = i/9*Math.PI*2;
+      const r = m.radius*(0.8+Math.sin(i*3)*0.13);
+      const px = Math.cos(angle)*r;
+      const py = Math.sin(angle)*r;
+
+      if (i===0) ctx.moveTo(px,py);
+      else ctx.lineTo(px,py);
+    }
+
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+    m.rotation += m.rotationSpeed;
+  });
+}
+
+// ---------------- COLLECTIBLE STARS ----------------
+
+function createStar() {
+  stars.push({
+    x: 25 + Math.random()*(W-50),
+    y: -20,
+    radius: 12,
+    speed: 3 + difficulty*0.25,
+    rotation: 0
+  });
+}
+
+function drawStars() {
+  stars.forEach(s => {
+    ctx.save();
+    ctx.translate(s.x,s.y);
+    ctx.rotate(s.rotation);
+
+    ctx.shadowBlur = 18;
+    ctx.shadowColor = "#ffe45c";
+    ctx.fillStyle = "#ffe45c";
+
+    ctx.beginPath();
+
+    for (let i=0;i<10;i++) {
+      const angle = i*Math.PI/5-Math.PI/2;
+      const r = i%2===0 ? 13 : 6;
+      const x = Math.cos(angle)*r;
+      const y = Math.sin(angle)*r;
+
+      if (i===0) ctx.moveTo(x,y);
+      else ctx.lineTo(x,y);
+    }
+
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+// ---------------- PARTICLES ----------------
+
+function addParticles(x,y,color) {
+  for(let i=0;i<12;i++) {
+    particles.push({
+      x,y,
+      vx:(Math.random()-0.5)*6,
+      vy:(Math.random()-0.5)*6,
+      life:30,
+      color
+    });
+  }
+}
+
+function drawParticles() {
+  particles.forEach(p => {
+    ctx.globalAlpha = p.life/30;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x,p.y,4,4);
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life--;
+  });
+
+  ctx.globalAlpha = 1;
+  particles = particles.filter(p=>p.life>0);
+}
+
+// ---------------- COLLISION ----------------
+
+function circleRect(circle,rect) {
+  const nearestX = Math.max(
+    rect.x-rect.width/2,
+    Math.min(circle.x,rect.x+rect.width/2)
+  );
+
+  const nearestY = Math.max(
+    rect.y-rect.height/2,
+    Math.min(circle.y,rect.y+rect.height/2)
+  );
+
+  const dx = circle.x-nearestX;
+  const dy = circle.y-nearestY;
+
+  return dx*dx+dy*dy < circle.radius*circle.radius;
+}
+
+// ---------------- HUD ----------------
+
+function updateHUD() {
+  $("score").textContent = score;
+  $("lives").textContent =
+    "❤️".repeat(lives) + "🖤".repeat(3-lives);
+  $("best").textContent = bestScore;
+}
+
+// ---------------- GAME LOGIC ----------------
+
+function updateGame() {
+  frame++;
+
+  difficulty = 1 + Math.min(score/250,4);
+
+  if (keys.left) player.x -= player.speed;
+  if (keys.right) player.x += player.speed;
+
+  player.x = Math.max(25,Math.min(W-25,player.x));
+
+  const meteorInterval = Math.max(
+    19, Math.floor(58-difficulty*6)
+  );
+
+  if(frame % meteorInterval === 0) createMeteor();
+
+  if(frame % 110 === 0) createStar();
+
+  meteors.forEach(m => m.y += m.speed);
+  stars.forEach(s => {
+    s.y += s.speed;
+    s.rotation += 0.04;
+  });
+
+  // Meteor collision
+  for(let i=meteors.length-1;i>=0;i--) {
+    const m = meteors[i];
+
+    if(circleRect(m,{
+      x:player.x,
+      y:player.y,
+      width:player.width*0.65,
+      height:player.height*0.65
+    })) {
+      meteors.splice(i,1);
+      lives--;
+
+      addParticles(player.x,player.y,"#ff654c");
+      playSound(100,0.3,"sawtooth");
+      updateHUD();
+
+      if(lives<=0) {
+        endGame();
+        return;
+      }
+    }
+  }
+
+  // Star collection
+  for(let i=stars.length-1;i>=0;i--) {
+    const s = stars[i];
+
+    if(circleRect(s,{
+      x:player.x,
+      y:player.y,
+      width:player.width,
+      height:player.height
+    })) {
+      stars.splice(i,1);
+      score += 25;
+
+      addParticles(s.x,s.y,"#ffe45c");
+      playSound(750,0.12);
+    }
+  }
+
+  // Survival points
+  if(frame%12===0) score++;
+
+  meteors = meteors.filter(m=>m.y < H+50);
+  stars = stars.filter(s=>s.y < H+30);
+
+  updateHUD();
+}
+
+// ---------------- DRAW GAME ----------------
+
+function drawGame() {
+  drawBackground();
+  drawStars();
+  drawMeteors();
+  drawPlayer();
+  drawParticles();
+
+  // Difficulty indicator
+  ctx.fillStyle = "#8ea6d9";
+  ctx.font = "12px Arial";
+  ctx.fillText("LEVEL " + Math.floor(difficulty),15,25);
+}
+
+// ---------------- MENU SCREENS ----------------
+
+function showOnly(id) {
+  ["menu","instructions","pauseMenu","overMenu"]
+    .forEach(name => $(name).classList.add("hidden"));
+
+  if(id) $(id).classList.remove("hidden");
+}
+
+function startGame() {
+  player = createPlayer();
+  meteors = [];
+  stars = [];
+  particles = [];
+  score = 0;
+  lives = 3;
+  frame = 0;
+  difficulty = 1;
+
+  keys.left = false;
+  keys.right = false;
+
+  state = "playing";
+  showOnly(null);
+  $("pauseBtn").textContent = "Ⅱ PAUSE";
+  updateHUD();
+
+  playSound(500);
+}
+
+function pauseGame() {
+  if(state==="playing") {
+    state = "paused";
+    keys.left = false;
+    keys.right = false;
+    showOnly("pauseMenu");
+    $("pauseBtn").textContent = "▶ RESUME";
+  } else if(state==="paused") {
+    resumeGame();
+  }
+}
+
+function resumeGame() {
+  if(state!=="paused") return;
+  state = "playing";
+  showOnly(null);
+  $("pauseBtn").textContent = "Ⅱ PAUSE";
+}
+
+function endGame() {
+  state = "over";
+  keys.left = false;
+  keys.right = false;
+
+  newRecord = score > bestScore;
+
+  if(newRecord) {
+    bestScore = score;
+
+    try {
+      localStorage.setItem(
+        "neonSurvivorBest",String(bestScore)
+      );
+    } catch(e) {}
+  }
+
+  $("finalScore").textContent = score;
+  $("newRecord").textContent =
+    newRecord ? "🏆 NEW HIGH SCORE!" : "Keep practicing!";
+
+  updateHUD();
+  showOnly("overMenu");
+}
+
+function returnHome() {
+  state = "menu";
+  keys.left = false;
+  keys.right = false;
+  showOnly("menu");
+}
+
+// ---------------- BUTTONS ----------------
+
+$("startBtn").onclick = startGame;
+$("playBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("restartBtn").onclick = startGame;
+
+$("howBtn").onclick = () => showOnly("instructions");
+$("backBtn").onclick = () => showOnly("menu");
+$("resumeBtn").onclick = resumeGame;
+$("homeBtn").onclick = returnHome;
+$("pauseBtn").onclick = pauseGame;
+
+// ---------------- KEYBOARD ----------------
+
+document.addEventListener("keydown",e => {
+  if(["ArrowLeft","ArrowRight"," "].includes(e.key)) {
+    e.preventDefault();
+  }
+
+  if(e.key==="ArrowLeft" || e.key.toLowerCase()==="a")
+    keys.left=true;
+
+  if(e.key==="ArrowRight" || e.key.toLowerCase()==="d")
+    keys.right=true;
+
+  if((e.key==="p" || e.key==="P") && !e.repeat)
+    pauseGame();
+
+  if(e.key==="Escape" && state==="paused")
+    resumeGame();
+
+  if(e.key==="Enter" && state==="menu")
+    startGame();
+});
+
+document.addEventListener("keyup",e => {
+  if(e.key==="ArrowLeft" || e.key.toLowerCase()==="a")
+    keys.left=false;
+
+  if(e.key==="ArrowRight" || e.key.toLowerCase()==="d")
+    keys.right=false;
+});
+
+// ---------------- MOBILE CONTROLS ----------------
+
+function setupTouch(id,direction) {
+  const button = $(id);
+
+  button.addEventListener("pointerdown",e => {
+    e.preventDefault();
+    if(state!=="playing") return;
+
+    keys[direction]=true;
+    button.classList.add("active");
+
+    try { button.setPointerCapture(e.pointerId); } catch(err) {}
+  });
+
+  function release(e) {
+    keys[direction]=false;
+    button.classList.remove("active");
+  }
+
+  button.addEventListener("pointerup",release);
+  button.addEventListener("pointercancel",release);
+  button.addEventListener("lostpointercapture",release);
+}
+
+setupTouch("leftBtn","left");
+setupTouch("rightBtn","right");
+
+// ---------------- MAIN LOOP ----------------
+
+function loop(timestamp) {
+  const delta = Math.min((timestamp-lastTime)/16.67 || 1,2);
+  lastTime = timestamp;
+
+  // The game updates at a consistent frame-scaled speed.
+  if(state==="playing") {
+    updateGame();
+    drawGame();
+  } else if(state==="menu") {
+    drawBackground();
+
+    ctx.textAlign="center";
+    ctx.shadowBlur=20;
+    ctx.shadowColor="#00dfff";
+    ctx.fillStyle="#ffffff";
+    ctx.font="bold 30px Arial";
+    ctx.fillText("NEON SURVIVOR",W/2,H/2-30);
+
+    ctx.shadowBlur=0;
+    ctx.font="17px Arial";
+    ctx.fillStyle="#62ddff";
+    ctx.fillText("YOUR GALAXY. YOUR MISSION.",W/2,H/2+10);
+    ctx.textAlign="left";
+  } else if(state==="paused") {
+    drawGame();
+  } else if(state==="over") {
+    drawBackground();
+  }
+
+  animationId = requestAnimationFrame(loop);
+}
+
+// ---------------- INITIALIZE ----------------
+
+createBackground();
+player = createPlayer();
+updateHUD();
+loop(0);
+
+</script>
+</body>
+</html>
